@@ -10,6 +10,8 @@ from pathlib import Path
 from . import __version__
 from .draft_prep import list_drafts, prepare_draft, save_draft_body
 from .export import export_bundle
+from .generate import llm_available
+from .hot_auto import refresh_today
 from .hot_ingest import (
     filter_finance,
     get_topic,
@@ -20,6 +22,7 @@ from .hot_ingest import (
     save_topics,
 )
 from .paths import ROOT, TOPICS_DIR, ensure_dirs
+from .pipeline import list_finished, run_today
 from .review_bridge import build_czgts_bundle, format_report_text, run_local_check
 from .style_corpus import corpus_manifest
 
@@ -129,6 +132,22 @@ def _cmd_status(_: argparse.Namespace) -> int:
     print("style corpus:", json.dumps(corpus_manifest(), ensure_ascii=False))
     print(f"topics: {len(load_topics())}")
     print(f"drafts: {len(list_drafts())}")
+    print(f"finished: {len(list_finished())}")
+    print(f"llm_available: {llm_available()}")
+    return 0
+
+
+def _cmd_topics_refresh(args: argparse.Namespace) -> int:
+    topics = refresh_today(limit=args.limit, finance_only=not args.all_topics, name=args.name)
+    print(f"Auto-fetched {len(topics)} topics → {TOPICS_DIR / (args.name + '.json')}")
+    for t in topics:
+        print(f"  {t.id}\t{t.finance_score:.2f}\t[{t.source}]\t{t.title[:70]}")
+    return 0
+
+
+def _cmd_pipeline_run(args: argparse.Namespace) -> int:
+    result = run_today(count=args.count, kind=args.type, refresh=not args.no_refresh)
+    print(json.dumps(result, ensure_ascii=False, indent=2))
     return 0
 
 
@@ -146,7 +165,7 @@ def _cmd_serve(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="toutiao_toolkit",
-        description="今日头条财经创作者工具箱 MVP（Cursor 写稿 + 创作罐头对接）",
+        description="今日头条财经创作者工具箱：自动热点 → 自动成稿 → 合规 → 可复制成品",
     )
     p.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     sub = p.add_subparsers(dest="command", required=True)
@@ -172,7 +191,21 @@ def build_parser() -> argparse.ArgumentParser:
     tl.add_argument("--name", default="latest")
     tl.set_defaults(func=_cmd_topics_list)
 
-    draft = sub.add_parser("draft", help="Prepare Cursor context packs")
+    tr = tsub.add_parser("refresh", help="Auto-fetch today's finance hot topics")
+    tr.add_argument("--name", default="latest")
+    tr.add_argument("--limit", type=int, default=12)
+    tr.add_argument("--all-topics", action="store_true")
+    tr.set_defaults(func=_cmd_topics_refresh)
+
+    pipe = sub.add_parser("pipeline", help="End-to-end 成品 generation")
+    psub = pipe.add_subparsers(dest="pipeline_cmd", required=True)
+    prun = psub.add_parser("run", help="Refresh topics + write + compliance + publish_ready")
+    prun.add_argument("--count", type=int, default=3)
+    prun.add_argument("--type", choices=["weitoutiao", "article"], default="weitoutiao")
+    prun.add_argument("--no-refresh", action="store_true", help="Use existing topics list")
+    prun.set_defaults(func=_cmd_pipeline_run)
+
+    draft = sub.add_parser("draft", help="Prepare draft workspace / save body")
     dsub = draft.add_subparsers(dest="draft_cmd", required=True)
 
     dp = dsub.add_parser("prepare", help="Create draft workspace + context_for_cursor.md")

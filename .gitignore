@@ -10,6 +10,9 @@ data/drafts/*/
 data/exports/*/
 data/exports/*_czgts_handoff.md
 !data/exports/.gitkeep
+!data/exports/publish_ready_*.md
+!data/exports/finished_index.json
 data/topics/latest.json
+!data/topics/.gitkeep
 *.db
 .cursor/
