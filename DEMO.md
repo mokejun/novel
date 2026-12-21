@@ -34,4 +34,4 @@ Cursor generation step: open `data/drafts/<id>/context_for_cursor.md` in Agent, 
 
 ## Compliance stance
 
-Assumes **no** 财经专业资质 until user confirms otherwise. Blocks stock-picking / return-promise / follow-trade phrasing; warns on missing risk hints and clickbait.
+Confirmed **no** 头条财经专业资质 (2026-12-21). Hard-blocks stock-picking / return-promise / follow-trade phrasing; strips them in preview; warns on missing risk hints and clickbait. 创作罐头 = browser deep-link/handoff (user login OK).

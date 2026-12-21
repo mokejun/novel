@@ -29,7 +29,7 @@ class ComplianceReport:
         }
 
 
-# Assume no 财经专业资质 unless user confirms later.
+# Confirmed 2026-12-21: account has NO 头条财经专业资质 → hard-block 荐股 / 收益承诺 / 跟仓.
 STOCK_PICK = re.compile(
     r"(买入|卖出|加仓|减仓|建仓|清仓|满仓|抄底买入|跟我买|核心标的|"
     r"推荐(?:一只|这只|该股)|目标价|必涨|必跌|"
@@ -61,8 +61,9 @@ RISK_HINT = re.compile(
 def strip_default_violations(text: str) -> str:
     """Soft rewrite helpers for preview — does not claim perfect sanitization."""
     out = text
-    out = RETURN_PROMISE.sub("【已弱化收益承诺】", out)
-    out = FOLLOW_TRADE.sub("【已弱化跟仓话术】", out)
+    out = STOCK_PICK.sub("【已剥离买卖/荐股表述】", out)
+    out = RETURN_PROMISE.sub("【已剥离收益承诺】", out)
+    out = FOLLOW_TRADE.sub("【已剥离跟仓话术】", out)
     return out
 
 
@@ -74,7 +75,7 @@ def check_draft(text: str, *, require_risk_hint: bool = True) -> ComplianceRepor
             Finding(
                 severity="block",
                 code="stock_picking",
-                message="疑似荐股/买卖指令表述（默认按无财经资质拦截）",
+                message="疑似荐股/买卖指令表述（账号无财经专业资质 — 硬拦截）",
                 snippet=m.group(0),
             )
         )
@@ -83,7 +84,7 @@ def check_draft(text: str, *, require_risk_hint: bool = True) -> ComplianceRepor
             Finding(
                 severity="block",
                 code="return_promise",
-                message="疑似收益承诺或绝对化赚钱话术",
+                message="疑似收益承诺或绝对化赚钱话术（无资质 — 硬拦截）",
                 snippet=m.group(0),
             )
         )
@@ -92,7 +93,7 @@ def check_draft(text: str, *, require_risk_hint: bool = True) -> ComplianceRepor
             Finding(
                 severity="block",
                 code="follow_trade",
-                message="疑似跟仓/抄作业/引流私聊话术",
+                message="疑似跟仓/抄作业/引流私聊话术（无资质 — 硬拦截）",
                 snippet=m.group(0),
             )
         )
