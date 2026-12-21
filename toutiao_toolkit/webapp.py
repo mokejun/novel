@@ -5,7 +5,8 @@ from __future__ import annotations
 import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from .generate import llm_available
+from .agent_write import pending_job, run_cursor_native
+from .generate import llm_available, write_backend
 from .hot_auto import refresh_today
 from .hot_ingest import load_topics
 from .paths import ROOT
@@ -62,16 +63,17 @@ INDEX = """<!doctype html>
 
   <section>
     <h2>2. 一键生成今日成品</h2>
-    <p class="sub">默认生成 3 条微头条（无荐股 / 无收益承诺）。有 API Key 时走模型；否则用风格语料本地成稿。</p>
+    <p class="sub">默认：<strong>Cursor 原生</strong>（风格语料成稿；Cloud Agent 也可直接写/润色成品）。可选再绑第三方 LLM Key 提升质量。<strong>请勿粘贴 Cursor Token</strong>——应用不支持、也不安全。</p>
     <div class="row">
       <label>条数 <input id="count" type="number" min="1" max="5" value="3" style="width:3.5rem"/></label>
       <select id="kind">
         <option value="weitoutiao">微头条</option>
         <option value="article">长文</option>
       </select>
-      <button id="btnRun" onclick="runPipeline()">一键生成今日成品</button>
+      <button id="btnRun" onclick="runPipeline(false)">一键生成今日成品</button>
+      <button id="btnCursor" class="secondary" onclick="runPipeline(true)">用 Cursor 写</button>
     </div>
-    <pre id="runLog">就绪。点上方按钮即可。</pre>
+    <pre id="runLog">就绪。默认走 Cursor 原生成稿；「用 Cursor 写」会排队并立即出成品。</pre>
   </section>
 
   <section>
@@ -137,21 +139,25 @@ async function loadFinished() {
     box.appendChild(div);
   }
 }
-async function runPipeline() {
+async function runPipeline(cursorNative) {
   const btn = document.getElementById('btnRun');
-  btn.disabled = true;
-  document.getElementById('runLog').textContent = '生成中…（拉热点 + 写稿 + 合规）';
+  const btnC = document.getElementById('btnCursor');
+  btn.disabled = true; btnC.disabled = true;
+  document.getElementById('runLog').textContent = cursorNative
+    ? 'Cursor 原生写稿中…（排队 + 成稿 + 合规）'
+    : '生成中…（拉热点 + 写稿 + 合规）';
   try {
     const count = Number(document.getElementById('count').value || 3);
     const kind = document.getElementById('kind').value;
-    const res = await api('/api/pipeline/run', {
+    const path = cursorNative ? '/api/pipeline/cursor' : '/api/pipeline/run';
+    const res = await api(path, {
       method:'POST', headers:{'Content-Type':'application/json'},
       body: JSON.stringify({ count, kind, refresh: true })
     });
     document.getElementById('runLog').textContent = JSON.stringify(res, null, 2);
     await refreshTopics(false);
     await loadFinished();
-  } finally { btn.disabled = false; refreshStatus(); }
+  } finally { btn.disabled = false; btnC.disabled = false; refreshStatus(); }
 }
 refreshTopics(false); loadFinished(); refreshStatus();
 </script>
@@ -206,6 +212,9 @@ class Handler(BaseHTTPRequestHandler):
                     "topics": len(load_topics()),
                     "finished": len(list_finished()),
                     "llm_available": llm_available(),
+                    "write_backend": write_backend(),
+                    "cursor_job_pending": pending_job() is not None,
+                    "note": "Do not paste Cursor tokens. Default write is cursor_native_local.",
                 },
             )
             return
@@ -245,6 +254,18 @@ class Handler(BaseHTTPRequestHandler):
                 if kind not in ("weitoutiao", "article"):
                     kind = "weitoutiao"
                 result = run_today(
+                    count=int(data.get("count") or 3),
+                    kind=kind,
+                    refresh=bool(data.get("refresh", True)),
+                )
+                result["write_backend"] = write_backend()
+                self._json(200, result)
+                return
+            if path == "/api/pipeline/cursor":
+                kind = data.get("kind") or "weitoutiao"
+                if kind not in ("weitoutiao", "article"):
+                    kind = "weitoutiao"
+                result = run_cursor_native(
                     count=int(data.get("count") or 3),
                     kind=kind,
                     refresh=bool(data.get("refresh", True)),

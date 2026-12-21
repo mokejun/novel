@@ -14,5 +14,7 @@ data/exports/*_czgts_handoff.md
 !data/exports/finished_index.json
 data/topics/latest.json
 !data/topics/.gitkeep
+data/jobs/*
+!data/jobs/.gitkeep
 *.db
 .cursor/

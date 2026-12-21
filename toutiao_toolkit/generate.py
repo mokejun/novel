@@ -40,6 +40,33 @@ def llm_available() -> bool:
     return _env_key() is not None
 
 
+def write_backend() -> dict[str, str | bool]:
+    """
+    How writing works in this environment.
+
+    There is no supported way to paste a Cursor session/API token into the app
+    as a LiteLLM-style key. Cloud Agent sockets expose meta-data/OIDC only —
+    not chat completions. Cursor-native writing = Agent runs the pipeline
+    (or polish publish_ready.md); in-process default without third-party keys
+    is the style-corpus composer.
+    """
+    if llm_available():
+        provider, _ = _env_key()  # type: ignore[misc]
+        return {
+            "mode": "external_llm",
+            "label": f"第三方模型（{provider}）",
+            "cursor_token_supported": False,
+            "default_without_key": "local_style",
+        }
+    # Prefer naming the default as Cursor-native local path (no external key)
+    return {
+        "mode": "cursor_native_local",
+        "label": "Cursor 原生默认：风格语料成稿（Cloud Agent 可再润色成品）",
+        "cursor_token_supported": False,
+        "default_without_key": "local_style",
+    }
+
+
 def _chat_completion(system: str, user: str) -> str | None:
     keyed = _env_key()
     if not keyed:
@@ -245,6 +272,6 @@ def generate_draft(topic: TopicCard, kind: DraftKind = "weitoutiao") -> tuple[st
             engine = "llm"
     if not body:
         body = compose_local(topic, kind)
-        engine = "local"
+        engine = "cursor_native"  # style corpus; no Cursor token / no third-party key
     body = auto_revise(body)
     return body, engine

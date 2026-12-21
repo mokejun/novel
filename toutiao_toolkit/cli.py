@@ -10,7 +10,8 @@ from pathlib import Path
 from . import __version__
 from .draft_prep import list_drafts, prepare_draft, save_draft_body
 from .export import export_bundle
-from .generate import llm_available
+from .agent_write import run_cursor_native
+from .generate import llm_available, write_backend
 from .hot_auto import refresh_today
 from .hot_ingest import (
     filter_finance,
@@ -134,6 +135,7 @@ def _cmd_status(_: argparse.Namespace) -> int:
     print(f"drafts: {len(list_drafts())}")
     print(f"finished: {len(list_finished())}")
     print(f"llm_available: {llm_available()}")
+    print(f"write_backend: {json.dumps(write_backend(), ensure_ascii=False)}")
     return 0
 
 
@@ -146,7 +148,13 @@ def _cmd_topics_refresh(args: argparse.Namespace) -> int:
 
 
 def _cmd_pipeline_run(args: argparse.Namespace) -> int:
-    result = run_today(count=args.count, kind=args.type, refresh=not args.no_refresh)
+    if getattr(args, "cursor_native", False):
+        result = run_cursor_native(
+            count=args.count, kind=args.type, refresh=not args.no_refresh
+        )
+    else:
+        result = run_today(count=args.count, kind=args.type, refresh=not args.no_refresh)
+        result["write_backend"] = write_backend()
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return 0
 
@@ -203,6 +211,11 @@ def build_parser() -> argparse.ArgumentParser:
     prun.add_argument("--count", type=int, default=3)
     prun.add_argument("--type", choices=["weitoutiao", "article"], default="weitoutiao")
     prun.add_argument("--no-refresh", action="store_true", help="Use existing topics list")
+    prun.add_argument(
+        "--cursor-native",
+        action="store_true",
+        help="Cursor-native path (style corpus; queue receipt). Do not paste Cursor tokens.",
+    )
     prun.set_defaults(func=_cmd_pipeline_run)
 
     draft = sub.add_parser("draft", help="Prepare draft workspace / save body")
