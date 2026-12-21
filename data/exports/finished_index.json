@@ -1,0 +1,41 @@
+{
+  "updated_at": "2026-12-21T07:12:38.330422+00:00",
+  "items": [
+    {
+      "draft_id": "weitoutiao_t01b8b02c_b40126",
+      "title": "别被早报带节奏！",
+      "topic": "【早报】事关养老金，明年将适当提高；美股重要调整，今起生效；商务部：推动消费扩容提质，优化消费品以旧换新政策",
+      "source": "cls-hot",
+      "kind": "weitoutiao",
+      "engine": "agent_demo",
+      "compliance_ok": true,
+      "publish_ready": "/agent/repos/novel/data/exports/weitoutiao_t01b8b02c_b40126_20261221T071238Z/publish_ready.md",
+      "flat_path": "/agent/repos/novel/data/exports/publish_ready_weitoutiao_t01b8b02c_b40126.md",
+      "created_at": "2026-12-21T07:12:31.769592+00:00"
+    },
+    {
+      "draft_id": "weitoutiao_t0244c1a0_804324",
+      "title": "外盘日程又满了！",
+      "topic": "本周重磅日程：美联储最爱通胀指标来袭、Anthropic入纳指，圣诞行情会如约而至吗？",
+      "source": "wallstreetcn-hot",
+      "kind": "weitoutiao",
+      "engine": "agent_demo",
+      "compliance_ok": true,
+      "publish_ready": "/agent/repos/novel/data/exports/weitoutiao_t0244c1a0_804324_20261221T071238Z/publish_ready.md",
+      "flat_path": "/agent/repos/novel/data/exports/publish_ready_weitoutiao_t0244c1a0_804324.md",
+      "created_at": "2026-12-21T07:12:31.771676+00:00"
+    },
+    {
+      "draft_id": "weitoutiao_t0391bca7_5f50f6",
+      "title": "黄金又被拿来说事！",
+      "topic": "黄金牛市建立在“货币价值怀疑论”之上，只有“AI大幅提升生产力”和“美国整顿财政”才会击溃黄金",
+      "source": "wallstreetcn-hot",
+      "kind": "weitoutiao",
+      "engine": "agent_demo",
+      "compliance_ok": true,
+      "publish_ready": "/agent/repos/novel/data/exports/weitoutiao_t0391bca7_5f50f6_20261221T071238Z/publish_ready.md",
+      "flat_path": "/agent/repos/novel/data/exports/publish_ready_weitoutiao_t0391bca7_5f50f6.md",
+      "created_at": "2026-12-21T07:12:31.774085+00:00"
+    }
+  ]
+}

@@ -1,0 +1,3 @@
+# MVP uses Python 3.11+ standard library only.
+# Optional later:
+# litellm>=1.0.0
